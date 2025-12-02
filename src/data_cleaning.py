@@ -18,7 +18,7 @@ def load_data(file_path):
 # What: Strip whitespace, convert to lowercase, replace spaces with underscores
 # Why: Consistent column names improve usability and reduce errors
 def standardize_column_names(df):
-    df.columns = df.columns.str.strip().str.lower().str.replace(' ', '_')
+    df.columns = [col.strip().lower().replace(' ', '_') for col in df.columns]
     return df
 
 # Function 2: Strip whitespace and quotes from string columns
@@ -27,15 +27,17 @@ def standardize_column_names(df):
 def clean_string_columns(df):
     str_cols = df.select_dtypes(include=['object']).columns
     for col in str_cols:
-        df[col] = df[col].str.strip().str.replace('"', '').str.replace("'", "")
+        df[col] = df[col].str.strip().str.strip('"').str.strip()
     return df
 
 # Function 3: Handle missing values and convert to numbers
 # What: Convert 'price' and 'quantity' columns to numeric, fill NaNs with 0
 # Why: Ensures no missing data remains, which could affect analysis
 def handle_missing_and_convert(df):
-    df['price'] = pd.to_numeric(df['price'], errors='coerce').fillna(0)
-    df['quantity'] = pd.to_numeric(df['quantity'], errors='coerce').fillna(0)
+    numeric_cols = ['price', 'quantity']
+    for col in numeric_cols:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
     return df
 
 # Function 4: Remove duplicates
@@ -49,14 +51,32 @@ def remove_duplicates(df):
 # What: Remove rows where 'price' or 'quantity' are negative
 # Why: Negative values are data entry errors that should be eliminated
 def remove_invalid_data(df):
-    df = df[(df['price'] >= 0) & (df['quantity'] >= 0)]
+    if 'price' in df.columns:
+        df = df[df['price'] > 0]
+    if 'qty' in df.columns:
+        df = df[df['qty'] >= 0]
     return df
 
 # Function 6: Convert date columns to datetime
 # What: Convert 'sale_date' column to datetime format
 # Why: Makes date-based analysis possible.
 def convert_date_columns(df):
-    df['sale_date'] = pd.to_datetime(df['sale_date'], errors='coerce')
+    if "date_sold" in df.columns:
+        df["date_sold"] = pd.to_datetime(df["date_sold"], errors='coerce')
     return df
 
 # Output: Saved cleaned DataFrame to a new CSV file
+if __name__ == "__main__":
+    raw_path = "data/raw/sales_data_raw.csv"
+    clean_path = "data/processed/sales_data_clean.csv"
+    df_raw = load_data(raw_path)
+    df_clean = standardize_column_names(df_raw)
+    df_clean = clean_string_columns(df_clean)
+    df_clean = handle_missing_and_convert(df_clean)
+    df_clean = remove_duplicates(df_clean)
+    df_clean = remove_invalid_data(df_clean)
+    df_clean = convert_date_columns(df_clean)
+    df_clean.to_csv(clean_path, index=False)
+    print("Cleaning complete. First few rows:")
+    print(df_clean.head())
+    
