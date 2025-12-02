@@ -34,7 +34,7 @@ def clean_string_columns(df):
 # What: Convert 'price' and 'quantity' columns to numeric, fill NaNs with 0
 # Why: Ensures no missing data remains, which could affect analysis
 def handle_missing_and_convert(df):
-    numeric_cols = ['price', 'quantity']
+    numeric_cols = ['price', 'qty']
     for col in numeric_cols:
         if col in df.columns:
             df[col] = pd.to_numeric(df[col], errors='coerce').fillna(0)
@@ -54,7 +54,7 @@ def remove_invalid_data(df):
     if 'price' in df.columns:
         df = df[df['price'] > 0]
     if 'qty' in df.columns:
-        df = df[df['qty'] >= 0]
+        df = df[df['qty'] > 0]
     return df
 
 # Function 6: Convert date columns to datetime
